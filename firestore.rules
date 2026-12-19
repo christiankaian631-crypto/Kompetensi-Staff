@@ -1,0 +1,533 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'christiankaian631@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRole(role) {
+      return role in [
+        'Restaurant Manager', 'Restaurant Supervisor', 'Restaurant Captain',
+        'Cashier', 'Greeter', 'Checker', 'Server'
+      ];
+    }
+
+    function isValidOutlet(outlet) {
+      return outlet in [
+        'SH Kemang', 'SH Cipete', 'SH Lebak Bulus', 'SH SMB',
+        'SH Alsut', 'SH Bintaro', 'SH The Barn', 'SH LB Bulus'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStaffProfile(data, expectedUid) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'staffRole', 'outlet', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'staffRole', 'outlet', 'employeeCode', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == expectedUid
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && (!('employeeCode' in data) || (data.employeeCode is string && data.employeeCode.size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamAttempt(data) {
+      return data.keys().hasAll([
+          'userId', 'staffName', 'staffRole', 'outlet', 'examCategory',
+          'platCalibrasiScore', 'productionsScore', 'calibrationSimScore',
+          'totalScore', 'correctCount', 'totalQuestions', 'durationSeconds',
+          'status', 'reviewStatus', 'wrongTopics', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'staffName', 'staffRole', 'outlet', 'examCategory',
+          'platCalibrasiScore', 'productionsScore', 'calibrationSimScore',
+          'totalScore', 'correctCount', 'totalQuestions', 'durationSeconds',
+          'status', 'reviewStatus', 'managerNote', 'reviewedBy',
+          'wrongTopics', 'examDate', 'kategori', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && data.examCategory in [
+          'Full Competency', 'Plat Calibrasi', 'Productions Knowledge',
+          'Product Knowledge', 'Promotion', 'New Productions Development', 'Enchancment Menu', 'Kategori Khusus',
+          'SOS General Service',
+          'SOS - Bab A', 'SOS - Bab B', 'SOS - Bab C', 'SOS - Bab D', 'SOS - Bab E', 'SOS - Bab F',
+          'SOS - Bab G', 'SOS - Bab H', 'SOS - Bab I', 'SOS - Bab J', 'SOS - Bab K', 'SOS - Bab L'
+        ]
+        && data.platCalibrasiScore is number && data.platCalibrasiScore >= 0 && data.platCalibrasiScore <= 100
+        && data.productionsScore is number && data.productionsScore >= 0 && data.productionsScore <= 100
+        && data.calibrationSimScore is number && data.calibrationSimScore >= 0 && data.calibrationSimScore <= 100
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100
+        && data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 50
+        && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 50
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 7200
+        && data.status in ['Lulus', 'Perlu Kalibrasi', 'Tidak Lulus']
+        && data.reviewStatus in ['Pending Review', 'Verified', 'Remedial Required']
+        && (!('managerNote' in data) || (data.managerNote is string && data.managerNote.size() <= 500))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 100))
+        && (!('examDate' in data) || (data.examDate is string && data.examDate.size() <= 20))
+        && (!('kategori' in data) || (data.kategori is string && data.kategori.size() <= 40))
+        && data.wrongTopics is list && data.wrongTopics.size() <= 20
+        && (data.wrongTopics.size() == 0 || (data.wrongTopics[0] is string && data.wrongTopics[0].size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomQuestion(data) {
+      return data.keys().hasAll([
+          'category', 'topic', 'question', 'options', 'correctIndex',
+          'explanation', 'targetRole', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'kategori', 'topic', 'question', 'options', 'correctIndex',
+          'explanation', 'targetRole', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['Plat Calibrasi', 'Productions Knowledge']
+        && (!('kategori' in data) || (data.kategori is string && data.kategori.size() <= 40))
+        && data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 80
+        && data.question is string && data.question.size() >= 10 && data.question.size() <= 500
+        && data.options is list && data.options.size() == 4
+        && data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 200
+        && data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 200
+        && data.options[2] is string && data.options[2].size() >= 1 && data.options[2].size() <= 200
+        && data.options[3] is string && data.options[3].size() >= 1 && data.options[3].size() <= 200
+        && data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3
+        && data.explanation is string && data.explanation.size() >= 5 && data.explanation.size() <= 500
+        && (data.targetRole == 'All' || isValidRole(data.targetRole))
+        && data.isActive is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSosEvaluation(data) {
+      return data.keys().hasAll([
+          'staffName', 'staffRole', 'outlet', 'calibChecks', 'implChecks',
+          'calibScore', 'implScore', 'note', 'evaluatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'staffName', 'staffRole', 'outlet', 'calibChecks', 'implChecks',
+          'calibScore', 'implScore', 'note', 'evaluatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && data.calibChecks is list && data.calibChecks.size() <= 12
+        && (data.calibChecks.size() == 0 || (data.calibChecks[0] is string && data.calibChecks[0].size() <= 4))
+        && data.implChecks is list && data.implChecks.size() <= 12
+        && (data.implChecks.size() == 0 || (data.implChecks[0] is string && data.implChecks[0].size() <= 4))
+        && data.calibScore is number && data.calibScore >= 0 && data.calibScore <= 100
+        && data.implScore is number && data.implScore >= 0 && data.implScore <= 100
+        && data.note is string && data.note.size() <= 500
+        && data.evaluatedBy is string && data.evaluatedBy.size() >= 2 && data.evaluatedBy.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSosLiveImplementation(data) {
+      return data.keys().hasAll([
+          'observerUid', 'observerName', 'staffName', 'staffRole', 'outlet',
+          'okSteps', 'missSteps', 'okCount', 'missCount', 'implScore',
+          'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'observerUid', 'observerName', 'staffName', 'staffRole', 'outlet',
+          'okSteps', 'missSteps', 'missRemarks', 'okCount', 'missCount', 'implScore',
+          'observedDate', 'note', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.observerUid)
+        && data.observerName is string && data.observerName.size() >= 1 && data.observerName.size() <= 100
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && data.okSteps is list && data.okSteps.size() <= 42
+        && (data.okSteps.size() == 0 || (data.okSteps[0] is string && data.okSteps[0].size() <= 5))
+        && data.missSteps is list && data.missSteps.size() <= 42
+        && (data.missSteps.size() == 0 || (data.missSteps[0] is string && data.missSteps[0].size() <= 5))
+        && (!('missRemarks' in data) || (data.missRemarks is list && data.missRemarks.size() <= 42 && (data.missRemarks.size() == 0 || (data.missRemarks[0] is string && data.missRemarks[0].size() <= 220))))
+        && data.okCount is number && data.okCount >= 0 && data.okCount <= 42
+        && data.missCount is number && data.missCount >= 0 && data.missCount <= 42
+        && data.implScore is number && data.implScore >= 0 && data.implScore <= 100
+        && (!('observedDate' in data) || (data.observedDate is string && data.observedDate.size() <= 20))
+        && data.note is string && data.note.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSosLiveCalibration(data) {
+      return data.keys().hasAll([
+          'observerUid', 'observerName', 'staffName', 'staffRole', 'outlet',
+          'okSteps', 'missSteps', 'okCount', 'missCount', 'calibScore',
+          'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'observerUid', 'observerName', 'staffName', 'staffRole', 'outlet',
+          'okSteps', 'missSteps', 'missRemarks', 'okCount', 'missCount', 'calibScore',
+          'observedDate', 'note', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.observerUid)
+        && data.observerName is string && data.observerName.size() >= 1 && data.observerName.size() <= 100
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && data.okSteps is list && data.okSteps.size() <= 42
+        && (data.okSteps.size() == 0 || (data.okSteps[0] is string && data.okSteps[0].size() <= 5))
+        && data.missSteps is list && data.missSteps.size() <= 42
+        && (data.missSteps.size() == 0 || (data.missSteps[0] is string && data.missSteps[0].size() <= 5))
+        && (!('missRemarks' in data) || (data.missRemarks is list && data.missRemarks.size() <= 42 && (data.missRemarks.size() == 0 || (data.missRemarks[0] is string && data.missRemarks[0].size() <= 220))))
+        && data.okCount is number && data.okCount >= 0 && data.okCount <= 42
+        && data.missCount is number && data.missCount >= 0 && data.missCount <= 42
+        && data.calibScore is number && data.calibScore >= 0 && data.calibScore <= 100
+        && (!('observedDate' in data) || (data.observedDate is string && data.observedDate.size() <= 20))
+        && data.note is string && data.note.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidManPower(data) {
+      return data.keys().hasAll(['fullName', 'staffRole', 'outlet', 'isActive', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['fullName', 'staffRole', 'outlet', 'isActive', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && data.isActive is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamCategory(cat) {
+      return cat in [
+        'Full Competency', 'Plat Calibrasi', 'Productions Knowledge',
+        'Product Knowledge', 'Promotion', 'New Productions Development', 'Enchancment Menu', 'Kategori Khusus',
+        'SOS General Service',
+        'SOS - Bab A', 'SOS - Bab B', 'SOS - Bab C', 'SOS - Bab D', 'SOS - Bab E', 'SOS - Bab F',
+        'SOS - Bab G', 'SOS - Bab H', 'SOS - Bab I', 'SOS - Bab J', 'SOS - Bab K', 'SOS - Bab L'
+      ];
+    }
+
+    function isValidSharedExam(data) {
+      return data.keys().hasAll([
+          'createdBy', 'creatorName', 'staffName', 'staffRole', 'outlet',
+          'examDate', 'sosSelection', 'kategoriId', 'examCategory',
+          'questions', 'questionCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'createdBy', 'creatorName', 'staffName', 'staffRole', 'outlet',
+          'examDate', 'sosSelection', 'kategoriId', 'examCategory',
+          'questions', 'questionCount', 'durationMinutes', 'status', 'completedByUid', 'completedScore',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.createdBy)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 100
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100
+        && isValidRole(data.staffRole)
+        && isValidOutlet(data.outlet)
+        && data.examDate is string && data.examDate.size() >= 1 && data.examDate.size() <= 20
+        && data.sosSelection is string && data.sosSelection.size() >= 1 && data.sosSelection.size() <= 60
+        && data.kategoriId is string && data.kategoriId.size() >= 1 && data.kategoriId.size() <= 40
+        && isValidExamCategory(data.examCategory)
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 50
+        && data.questions[0] is map
+        && data.questions[0].keys().hasAll(['id', 'question', 'options', 'correctIndex', 'category', 'topic', 'explanation', 'targetRole'])
+        && data.questions[0].id is string && data.questions[0].id.size() >= 1 && data.questions[0].id.size() <= 128
+        && data.questions[0].question is string && data.questions[0].question.size() >= 1 && data.questions[0].question.size() <= 1000
+        && data.questions[0].options is list && data.questions[0].options.size() == 4
+        && data.questions[0].correctIndex is int && data.questions[0].correctIndex >= 0 && data.questions[0].correctIndex <= 3
+        && data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 50
+        && data.questionCount == data.questions.size()
+        && (!('durationMinutes' in data) || (data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180))
+        && data.status in ['Aktif', 'Selesai']
+        && (!('completedByUid' in data) || isValidId(data.completedByUid))
+        && (!('completedScore' in data) || (data.completedScore is number && data.completedScore >= 0 && data.completedScore <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Admins allowlist
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(adminUid) && isAdmin()
+        && incoming().keys().hasAll(['email', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'createdAt'])
+        && incoming().email is string && incoming().email.size() <= 160
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // 2. Staff Profiles (PII isolated to owner or admin)
+    match /staff_profiles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidStaffProfile(incoming(), uid)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidStaffProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(uid)
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'staffRole', 'outlet', 'employeeCode', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 3. Exam Attempts
+    match /exam_attempts/{attemptId} {
+      allow get: if isValidId(attemptId) && isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(attemptId)
+        && isVerifiedUser()
+        && isValidExamAttempt(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().reviewStatus == 'Pending Review'
+        && (!('managerNote' in incoming()) || incoming().managerNote == '')
+        && (!('reviewedBy' in incoming()) || incoming().reviewedBy == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(attemptId)
+        && isAdmin()
+        && isValidExamAttempt(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'managerNote', 'reviewedBy', 'updatedAt']);
+
+      allow delete: if isValidId(attemptId) && isAdmin();
+    }
+
+    // 4. Custom Questions (Manager-authored exam bank)
+    match /custom_questions/{questionId} {
+      allow get: if isValidId(questionId) && isVerifiedUser() && (resource.data.isActive == true || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.isActive == true || isAdmin());
+
+      allow create: if isValidId(questionId)
+        && isAdmin()
+        && isValidCustomQuestion(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(questionId)
+        && isAdmin()
+        && isValidCustomQuestion(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'topic', 'question', 'options', 'correctIndex',
+          'explanation', 'targetRole', 'isActive', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    // 5. Manager SOS Evaluations (Admin-only)
+    match /sos_evaluations/{evalId} {
+      allow get: if isValidId(evalId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(evalId)
+        && isAdmin()
+        && isValidSosEvaluation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(evalId)
+        && isAdmin()
+        && isValidSosEvaluation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(evalId) && isAdmin();
+    }
+
+    // 6. Live SOS Step-by-Step Implementation Monitoring (Observer or Admin)
+    match /sos_live_implementations/{implId} {
+      allow get: if isValidId(implId) && isVerifiedUser() && (resource.data.observerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.observerUid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(implId)
+        && isVerifiedUser()
+        && isValidSosLiveImplementation(incoming())
+        && incoming().observerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(implId)
+        && isVerifiedUser()
+        && isValidSosLiveImplementation(incoming())
+        && incoming().observerUid == existing().observerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().observerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'staffRole', 'okSteps', 'missSteps', 'missRemarks', 'okCount', 'missCount', 'implScore', 'observedDate', 'note', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(implId) && isAdmin();
+    }
+
+    // 7. Live SOS Step-by-Step Calibration (Observer or Admin)
+    match /sos_live_calibrations/{calibId} {
+      allow get: if isValidId(calibId) && isVerifiedUser() && (resource.data.observerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.observerUid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(calibId)
+        && isVerifiedUser()
+        && isValidSosLiveCalibration(incoming())
+        && incoming().observerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(calibId)
+        && isVerifiedUser()
+        && isValidSosLiveCalibration(incoming())
+        && incoming().observerUid == existing().observerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().observerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'staffRole', 'okSteps', 'missSteps', 'missRemarks', 'okCount', 'missCount', 'calibScore', 'observedDate', 'note', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(calibId) && isAdmin();
+    }
+
+    // 8. Outlet Man Power Roster (Nama, Jabatan, Outlet)
+    match /manpower/{manpowerId} {
+      allow get: if isValidId(manpowerId) && isVerifiedUser() && (resource.data.isActive == true || resource.data.createdBy == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.isActive == true || resource.data.createdBy == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(manpowerId)
+        && isVerifiedUser()
+        && isValidManPower(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().isActive == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(manpowerId)
+        && isVerifiedUser()
+        && isValidManPower(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'staffRole', 'outlet', 'isActive', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(manpowerId) && (isAdmin() || (isVerifiedUser() && existing().createdBy == request.auth.uid));
+    }
+
+    // 9. Shareable Competency Exam Links (Prepared packet opened via ?ujian=<shareId>)
+    match /shared_exams/{shareId} {
+      allow get: if isValidId(shareId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && (resource.data.createdBy == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(shareId)
+        && isVerifiedUser()
+        && isValidSharedExam(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().status == 'Aktif'
+        && !('completedByUid' in incoming())
+        && !('completedScore' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(shareId)
+        && isVerifiedUser()
+        && isValidSharedExam(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'Aktif'
+            && incoming().status == 'Selesai'
+            && incoming().completedByUid == request.auth.uid
+            && ('completedScore' in incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'completedByUid', 'completedScore', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(shareId) && (isAdmin() || (isVerifiedUser() && existing().createdBy == request.auth.uid));
+    }
+  }
+}

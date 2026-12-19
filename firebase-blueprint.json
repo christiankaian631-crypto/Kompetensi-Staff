@@ -1,0 +1,700 @@
+{
+  "entities": {
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "Authenticated restaurant staff profile storing role and assigned outlet.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the staff member.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the staff member.",
+          "maxLength": 160
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"],
+          "description": "Operational role at Justus Steakhouse."
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"],
+          "description": "Assigned Justus Steakhouse outlet."
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "Optional internal employee identifier.",
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "fullName", "email", "staffRole", "outlet", "createdAt", "updatedAt"]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Submitted staff competency assessment covering Plat Calibrasi and Productions Knowledge.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting staff member.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "staffName": {
+          "type": "string",
+          "description": "Display name of the staff member at submission time.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"],
+          "description": "Operational role of the examinee."
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"],
+          "description": "Outlet of the examinee."
+        },
+        "examCategory": {
+          "type": "string",
+          "enum": [
+            "Full Competency",
+            "Plat Calibrasi",
+            "Productions Knowledge",
+            "Product Knowledge",
+            "Promotion",
+            "New Productions Development",
+            "Enchancment Menu",
+            "Kategori Khusus",
+            "SOS General Service",
+            "SOS - Bab A",
+            "SOS - Bab B",
+            "SOS - Bab C",
+            "SOS - Bab D",
+            "SOS - Bab E",
+            "SOS - Bab F",
+            "SOS - Bab G",
+            "SOS - Bab H",
+            "SOS - Bab I",
+            "SOS - Bab J",
+            "SOS - Bab K",
+            "SOS - Bab L"
+          ],
+          "description": "Competency assessment scope taken."
+        },
+        "platCalibrasiScore": {
+          "type": "number",
+          "description": "Percentage score (0-100) for Plat Calibrasi section."
+        },
+        "productionsScore": {
+          "type": "number",
+          "description": "Percentage score (0-100) for Productions Knowledge section."
+        },
+        "calibrationSimScore": {
+          "type": "number",
+          "description": "Percentage score (0-100) for interactive Plat Calibrasi simulation."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Overall weighted competency score (0-100)."
+        },
+        "correctCount": {
+          "type": "number",
+          "description": "Total correct answers."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total questions evaluated."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Time spent in seconds."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Lulus", "Perlu Kalibrasi", "Tidak Lulus"],
+          "description": "Computed competency qualification status."
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["Pending Review", "Verified", "Remedial Required"],
+          "description": "Manager verification status."
+        },
+        "managerNote": {
+          "type": "string",
+          "description": "Optional coaching or calibration feedback from manager.",
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "description": "Manager name or email who verified the attempt.",
+          "maxLength": 100
+        },
+        "wrongTopics": {
+          "type": "array",
+          "description": "Bounded list of competency topics needing review."
+        },
+        "examDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Date of competency exam (YYYY-MM-DD)."
+        },
+        "kategori": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Category ID of the competency exam (e.g., PK, PR, NPD, EM, SOS)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when exam was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when exam record was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "staffName",
+        "staffRole",
+        "outlet",
+        "examCategory",
+        "platCalibrasiScore",
+        "productionsScore",
+        "calibrationSimScore",
+        "totalScore",
+        "correctCount",
+        "totalQuestions",
+        "durationSeconds",
+        "status",
+        "reviewStatus",
+        "wrongTopics",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomQuestion": {
+      "title": "CustomQuestion",
+      "description": "Manager-authored custom competency test question.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["Plat Calibrasi", "Productions Knowledge"],
+          "description": "Competency pillar."
+        },
+        "kategori": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional question category ID (defaults to PK / Product Knowledge)."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Specific kitchen or service calibration topic.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "question": {
+          "type": "string",
+          "description": "Question prompt text.",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "options": {
+          "type": "array",
+          "description": "Exactly 4 multiple choice options."
+        },
+        "correctIndex": {
+          "type": "number",
+          "description": "Zero-based index (0-3) of the correct option."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "SOP rationale shown during review.",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "targetRole": {
+          "type": "string",
+          "enum": ["All", "Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"],
+          "description": "Target staff role."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether question is included in active competency exams."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created the question.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "category",
+        "topic",
+        "question",
+        "options",
+        "correctIndex",
+        "explanation",
+        "targetRole",
+        "isActive",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SosEvaluation": {
+      "title": "SosEvaluation",
+      "description": "Manager evaluation record for staff SOS Calibrasi and field Implementasi.",
+      "type": "object",
+      "properties": {
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"]
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"]
+        },
+        "calibChecks": {
+          "type": "array"
+        },
+        "implChecks": {
+          "type": "array"
+        },
+        "calibScore": {
+          "type": "number"
+        },
+        "implScore": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "evaluatedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "staffName",
+        "staffRole",
+        "outlet",
+        "calibChecks",
+        "implChecks",
+        "calibScore",
+        "implScore",
+        "note",
+        "evaluatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SosLiveImplementation": {
+      "title": "SosLiveImplementation",
+      "description": "Live step-by-step SOS implementation checklist (42 steps, check/cross) tracked by visitor or manager.",
+      "type": "object",
+      "properties": {
+        "observerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "observerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"]
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"]
+        },
+        "okSteps": {
+          "type": "array",
+          "description": "Step codes (e.g. A1..L5) marked compliant."
+        },
+        "missSteps": {
+          "type": "array",
+          "description": "Step codes (e.g. A1..L5) marked missed."
+        },
+        "missRemarks": {
+          "type": "array",
+          "description": "Required remark strings formatted as 'CODE|Remark' for each missed (X) step."
+        },
+        "okCount": {
+          "type": "number"
+        },
+        "missCount": {
+          "type": "number"
+        },
+        "implScore": {
+          "type": "number"
+        },
+        "observedDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Observation date (YYYY-MM-DD)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "observerUid",
+        "observerName",
+        "staffName",
+        "staffRole",
+        "outlet",
+        "okSteps",
+        "missSteps",
+        "okCount",
+        "missCount",
+        "implScore",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SosLiveCalibration": {
+      "title": "SosLiveCalibration",
+      "description": "Live step-by-step SOS Calibration checklist (42 steps, check/cross with mandatory remark on miss).",
+      "type": "object",
+      "properties": {
+        "observerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "observerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"]
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"]
+        },
+        "okSteps": {
+          "type": "array",
+          "description": "Step codes (e.g. A1..L5) calibrated compliant."
+        },
+        "missSteps": {
+          "type": "array",
+          "description": "Step codes (e.g. A1..L5) marked missed during calibration."
+        },
+        "missRemarks": {
+          "type": "array",
+          "description": "Required remark strings formatted as 'CODE|Remark' for each missed (X) step."
+        },
+        "okCount": {
+          "type": "number"
+        },
+        "missCount": {
+          "type": "number"
+        },
+        "calibScore": {
+          "type": "number"
+        },
+        "observedDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Calibration observation date (YYYY-MM-DD)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "observerUid",
+        "observerName",
+        "staffName",
+        "staffRole",
+        "outlet",
+        "okSteps",
+        "missSteps",
+        "okCount",
+        "missCount",
+        "calibScore",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ManPowerMember": {
+      "title": "ManPowerMember",
+      "description": "Registered restaurant staff member (Nama, Jabatan, Outlet) for SOS monitoring, calibration, and manager evaluation.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Staff full name."
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"],
+          "description": "Staff role / jabatan."
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"],
+          "description": "Assigned Justus Steakhouse outlet."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether staff member is active in outlet manpower roster."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fullName", "staffRole", "outlet", "isActive", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SharedExamLink": {
+      "title": "SharedExamLink",
+      "description": "Prepared competency exam packet tailored to a chosen staff member, outlet, role, date, and category, shared via link.",
+      "type": "object",
+      "properties": {
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "staffRole": {
+          "type": "string",
+          "enum": ["Restaurant Manager", "Restaurant Supervisor", "Restaurant Captain", "Cashier", "Greeter", "Checker", "Server"]
+        },
+        "outlet": {
+          "type": "string",
+          "enum": ["SH Kemang", "SH Cipete", "SH Lebak Bulus", "SH SMB", "SH Alsut", "SH Bintaro", "SH The Barn", "SH LB Bulus"]
+        },
+        "examDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "sosSelection": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "kategoriId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "examCategory": {
+          "type": "string",
+          "enum": [
+            "Full Competency",
+            "Plat Calibrasi",
+            "Productions Knowledge",
+            "Product Knowledge",
+            "Promotion",
+            "New Productions Development",
+            "Enchancment Menu",
+            "Kategori Khusus",
+            "SOS General Service",
+            "SOS - Bab A",
+            "SOS - Bab B",
+            "SOS - Bab C",
+            "SOS - Bab D",
+            "SOS - Bab E",
+            "SOS - Bab F",
+            "SOS - Bab G",
+            "SOS - Bab H",
+            "SOS - Bab I",
+            "SOS - Bab J",
+            "SOS - Bab K",
+            "SOS - Bab L"
+          ]
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded snapshot list (1-50) of prepared competency exam question maps."
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Configured exam countdown timer in minutes (1-180)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Selesai"]
+        },
+        "completedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedScore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "createdBy",
+        "creatorName",
+        "staffName",
+        "staffRole",
+        "outlet",
+        "examDate",
+        "sosSelection",
+        "kategoriId",
+        "examCategory",
+        "questions",
+        "questionCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/staff_profiles/{uid}": {
+      "schema": { "$ref": "#/entities/StaffProfile" },
+      "description": "Stores verified staff role, outlet, and private email per authenticated UID."
+    },
+    "/exam_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Stores staff competency exam scores, simulation calibration results, and manager review status."
+    },
+    "/custom_questions/{questionId}": {
+      "schema": { "$ref": "#/entities/CustomQuestion" },
+      "description": "Stores manager-authored custom competency questions for Plat Calibrasi and Productions Knowledge."
+    },
+    "/sos_evaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/SosEvaluation" },
+      "description": "Stores manager SOS Calibrasi and Implementasi checklist evaluations per staff member."
+    },
+    "/sos_live_implementations/{implId}": {
+      "schema": { "$ref": "#/entities/SosLiveImplementation" },
+      "description": "Stores live 42-step SOS implementation checklists monitored by visitors or managers."
+    },
+    "/sos_live_calibrations/{calibId}": {
+      "schema": { "$ref": "#/entities/SosLiveCalibration" },
+      "description": "Stores live 42-step SOS calibration checklists and missed-step remarks synced to Manager panel."
+    },
+    "/manpower/{manpowerId}": {
+      "schema": { "$ref": "#/entities/ManPowerMember" },
+      "description": "Stores outlet Man Power roster (Nama, Jabatan, Outlet) used across Regional Manager, Monitoring SOS, and Calibrasi SOS."
+    },
+    "/shared_exams/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedExamLink" },
+      "description": "Stores shareable competency exam packets pre-configured for a specific staff name, role, outlet, date, and category."
+    }
+  }
+}

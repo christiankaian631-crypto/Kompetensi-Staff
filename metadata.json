@@ -1,0 +1,6 @@
+{
+  "name": "Justus Steakhouse — Uji Kompetensi Staff",
+  "description": "Portal Uji Kompetensi Staff Justus Steakhouse untuk sertifikasi Plat Calibrasi dan Productions Knowledge lintas outlet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
