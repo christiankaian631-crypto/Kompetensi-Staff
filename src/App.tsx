@@ -21,6 +21,7 @@ import { StaffHistoryView } from './components/StaffHistoryView';
 import { ManagerDashboardView } from './components/ManagerDashboardView';
 import { VisitorSosMonitorView } from './components/VisitorSosMonitorView';
 import { ManPowerPanel } from './components/ManPowerPanel';
+import { LoginPage } from './components/LoginPage';
 
 type ActiveTab = 'reference' | 'sos' | 'soal' | 'exam' | 'history' | 'calibrasi' | 'visitor' | 'manpower' | 'manager';
 
@@ -105,11 +106,31 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (error) {
-      setAuthError(
-        error instanceof Error
-          ? error.message
-          : 'Gagal masuk dengan akun Google. Silakan coba lagi.'
-      );
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Jendela login Google ditutup sebelum selesai. Silakan coba lagi.');
+      } else if (code === 'auth/cancelled-popup-request') {
+        setAuthError('');
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Pop-up login diblokir browser. Izinkan pop-up untuk situs ini lalu klik Masuk dengan Google lagi.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          'Domain situs ini belum terdaftar pada Authorized Domains di Firebase Authentication.'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError('Koneksi jaringan terganggu. Periksa koneksi internet Anda lalu coba lagi.');
+      } else {
+        setAuthError(
+          error instanceof Error
+            ? error.message
+            : 'Gagal masuk dengan akun Google. Silakan coba lagi.'
+        );
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -177,6 +198,28 @@ export default function App() {
   const navigateWithAuthGuard = (target: ActiveTab) => {
     setActiveTab(target);
   };
+
+  if (!authReady) {
+    return (
+      <div className="relative z-10 min-h-screen bg-[#0e0d0c] text-stone-100 flex flex-col items-center justify-center gap-3 px-6">
+        <p className="font-display text-2xl font-bold tracking-tight text-white">
+          Justus Steakhouse
+        </p>
+        <p className="text-xs text-stone-400">Memverifikasi sesi akun Google...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginPage
+        onSignIn={handleSignIn}
+        loading={authLoading}
+        error={authError}
+        hasSharedExam={Boolean(sharedExamId)}
+      />
+    );
+  }
 
   return (
     <div className="relative z-10 min-h-screen text-stone-100 flex flex-col">

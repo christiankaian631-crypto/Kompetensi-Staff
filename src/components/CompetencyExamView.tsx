@@ -2047,6 +2047,15 @@ export const CompetencyExamView: React.FC<CompetencyExamViewProps> = ({
             </div>
           )}
 
+          {timeExpiredAutoSubmit && (
+            <div className="p-3.5 rounded-lg bg-amber-950/50 border border-amber-700/80 text-xs text-amber-200 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>
+                Waktu ujian telah habis — seluruh jawaban Anda telah otomatis dikumpulkan.
+              </span>
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <tbody className="divide-y divide-stone-800/80">
